@@ -33,3 +33,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 engine-DB/
+
+# Railgun cache files
+railgun-cache.json
+account-cache.json
+
+# Kohaku library node_modules
+kohaku/node_modules/
