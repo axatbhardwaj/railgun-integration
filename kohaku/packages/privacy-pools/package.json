@@ -1,0 +1,58 @@
+{
+  "name": "@kohaku-eth/privacy-pools",
+  "version": "0.0.1",
+  "description": "Simplified Privacy Pools TS utils",
+  "type": "module",
+  "private": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "echo Building @kohaku-eth/privacy-pools && tsup --config tsup.config.ts",
+    "dev": "tsup --config tsup.config.ts --watch",
+    "demo": "tsx demo/index.ts",
+    "prepublishOnly": "pnpm -w -r build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "peerDependencies": {
+    "ethers": "^6.13.1"
+  },
+  "peerDependenciesMeta": {
+    "ethers": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@kohaku-eth/provider": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.1.0",
+    "dotenv": "^17.2.1",
+    "ts-node": "^10.9.2",
+    "tsup": "^8.5.0",
+    "tsx": "^4.17.0",
+    "typescript": "^5.9.2",
+    "viem": "^2.37.9"
+  }
+}
