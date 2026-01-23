@@ -10,8 +10,8 @@ import dotenv from "dotenv";
 dotenv.config();
 
 // Persistent storage for merkle trees and account notebooks
-const indexerStorage = createFileStorageLayer('./railgun-cache.json');
-const accountStorage = createFileStorageLayer('./account-cache.json');
+const indexerStorage = createFileStorageLayer("./railgun-cache.json");
+const accountStorage = createFileStorageLayer("./account-cache.json");
 
 /**
  * Helper to initialize Railgun account and indexer
@@ -23,7 +23,7 @@ async function getRailgunContext(mnemonic, provider, chainId = 11155111) {
   const indexer = await createRailgunIndexer({
     network,
     // Use a recent block to speed up sync for testing (Sepolia block 10088139 was the shield tx)
-    startBlock: 10088100, 
+    startBlock: 10088100,
     provider,
     storage: indexerStorage,
   });
@@ -43,7 +43,10 @@ async function getRailgunContext(mnemonic, provider, chainId = 11155111) {
 
 export async function shield(amountEth, wallet) {
   console.log("--- STARTING SHIELD ---");
-  const { account } = await getRailgunContext(process.env.MNEMONIC, wallet.provider);
+  const { account } = await getRailgunContext(
+    process.env.MNEMONIC,
+    wallet.provider,
+  );
   const railgunAddress = await account.getRailgunAddress();
   console.log("Target Railgun Address:", railgunAddress);
 
@@ -63,7 +66,10 @@ export async function shield(amountEth, wallet) {
 
 export async function checkBalance(provider) {
   console.log("--- CHECKING BALANCE ---");
-  const { account, indexer } = await getRailgunContext(process.env.MNEMONIC, provider);
+  const { account, indexer } = await getRailgunContext(
+    process.env.MNEMONIC,
+    provider,
+  );
 
   if (indexer.sync) {
     console.log("Syncing... (this may take time)");
@@ -77,8 +83,11 @@ export async function checkBalance(provider) {
 
 export async function transfer(toRailgunAddress, amountEth, provider) {
   console.log("--- PRIVATE TRANSFER 0zk -> 0zk ---");
-  const { account, indexer } = await getRailgunContext(process.env.MNEMONIC, provider);
-  
+  const { account, indexer } = await getRailgunContext(
+    process.env.MNEMONIC,
+    provider,
+  );
+
   // Need to sync to find spendable notes
   if (indexer.sync) {
     console.log("Syncing before transfer...");
@@ -86,23 +95,23 @@ export async function transfer(toRailgunAddress, amountEth, provider) {
   }
 
   const amount = ethers.parseEther(amountEth);
-  // Transfer ETH (native token is represented by ZeroAddress in some contexts, but internal transfer logic usually expects WETH address or specific token handling. 
+  // Transfer ETH (native token is represented by ZeroAddress in some contexts, but internal transfer logic usually expects WETH address or specific token handling.
   // Looking at transfer.ts: makeCreateTransfer calls getTransactNotes(token, ...)
-  // If we pass ZeroAddress, getERC20TokenData might handle it. 
+  // If we pass ZeroAddress, getERC20TokenData might handle it.
   // However, transfer logic usually works with wrapped tokens for uniformity or native if supported.
   // Let's assume passed token address. For native transfers, Railgun often uses WETH address internally if it's shielding, but for pure 0zk transfer it's just a note.
   // The 'transfer' function in transfer.ts takes (token: Address, ...)
   // In `checkBalance` we used `account.getBalance()` which defaulted to WETH/Zero handling.
   // Let's use ZeroAddress for now, if it fails we try WETH.
-  
+
   // Actually, checking transfer.ts:
   // "transferring", value, " of ", token
   // It uses getTransactNotes.
-  
+
   const txData = await account.transfer(
-      ethers.ZeroAddress, // Token (Native/WETH)
-      amount,
-      toRailgunAddress
+    ethers.ZeroAddress, // Token (Native/WETH)
+    amount,
+    toRailgunAddress,
   );
 
   console.log("Submitting Transfer Transaction...");
@@ -120,47 +129,47 @@ export async function transfer(toRailgunAddress, amountEth, provider) {
 }
 
 export async function unshield(amountEth, toPublicAddress, provider) {
-    console.log("--- UNSHIELDING 0zk -> 0x ---");
-    const { account, indexer } = await getRailgunContext(process.env.MNEMONIC, provider);
+  console.log("--- UNSHIELDING 0zk -> 0x ---");
+  const { account, indexer } = await getRailgunContext(
+    process.env.MNEMONIC,
+    provider,
+  );
 
-    if (indexer.sync) {
-        console.log("Syncing before unshield...");
-        await indexer.sync();
-    }
+  if (indexer.sync) {
+    console.log("Syncing before unshield...");
+    await indexer.sync();
+  }
 
-    const amount = ethers.parseEther(amountEth);
-    
-    // Use unshieldNative for ETH
-    const txData = await account.unshieldNative(
-        amount,
-        toPublicAddress
-    );
+  const amount = ethers.parseEther(amountEth);
 
-    console.log("Submitting Unshield Transaction...");
-    const wallet = new ethers.Wallet.fromPhrase(process.env.MNEMONIC, provider);
-    const tx = await wallet.sendTransaction({
-        to: txData.to,
-        data: txData.data,
-        value: txData.value ?? 0n,
-        gasLimit: 6000000,
-    });
-    console.log("Unshield Tx Hash:", tx.hash);
-    await tx.wait();
-    console.log("Unshield Confirmed!");
+  // Use unshieldNative for ETH
+  const txData = await account.unshieldNative(amount, toPublicAddress);
+
+  console.log("Submitting Unshield Transaction...");
+  const wallet = new ethers.Wallet.fromPhrase(process.env.MNEMONIC, provider);
+  const tx = await wallet.sendTransaction({
+    to: txData.to,
+    data: txData.data,
+    value: txData.value ?? 0n,
+    gasLimit: 6000000,
+  });
+  console.log("Unshield Tx Hash:", tx.hash);
+  await tx.wait();
+  console.log("Unshield Confirmed!");
 }
 
 // CLI Usage
 if (require.main === module) {
   const run = async () => {
     const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
-    
-    const command = process.argv[2]; 
-    // Usage: 
+
+    const command = process.argv[2];
+    // Usage:
     // bun kohaku.js balance
     // bun kohaku.js shield 0.01
     // bun kohaku.js unshield 0.01 0xPublicAddr
     // bun kohaku.js transfer 0.01 0zkAddr
-    
+
     try {
       if (command === "balance") {
         await checkBalance(provider);
@@ -177,12 +186,14 @@ if (require.main === module) {
         const to = process.argv[4];
         await transfer(to, amount, provider);
       } else {
-        console.log("Usage: bun kohaku.js [balance|shield|unshield|transfer] [args...]");
+        console.log(
+          "Usage: bun kohaku.js [balance|shield|unshield|transfer] [args...]",
+        );
       }
     } catch (e) {
       console.error(e);
     }
   };
-  
+
   run();
 }
