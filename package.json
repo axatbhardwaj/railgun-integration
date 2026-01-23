@@ -12,6 +12,7 @@
   "dependencies": {
     "@kohaku-eth/provider": "workspace:*",
     "@kohaku-eth/railgun": "workspace:*",
+    "@railgun-community/circuit-artifacts": "https://npm.railgun.org/railgun-community-circuit-artifacts-0.0.1.tgz",
     "@railgun-community/engine": "^9.5.1",
     "@railgun-community/shared-models": "^8.0.0",
     "dotenv": "^17.2.3",
