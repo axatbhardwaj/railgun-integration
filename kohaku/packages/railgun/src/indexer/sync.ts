@@ -13,7 +13,7 @@ export type RpcSyncContext = {
     network: RailgunNetworkConfig;
     getCurrentBlock: () => number;
     accounts: RailgunAccount[];
-    getTrees: () => MerkleTree[];
+    getTrees: () => (MerkleTree | undefined)[];
     processLog: ProcessLogFn;
     saveTrees: () => Promise<void>;
     setEndBlock: (endBlock: number) => void;
@@ -26,10 +26,13 @@ export type RpcSync = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function isRangeErr(e: any) {
+    const errorMsg = String(e?.error?.message || e?.message || e?.info?.responseBody || e?.toString() || "");
+
     return (
         e?.error?.code === -32001 ||
-        /Under the Free/.test(e['info']['responseBody']) ||
-        /failed to resolve block range/i.test(String(e?.error?.message || e?.message || e?.info?.responseBody || e?.toString() || ""))
+        e?.error?.code === -32600 ||
+        /Under the Free/i.test(errorMsg) ||
+        /block range/i.test(errorMsg)
     );
 }
 
@@ -70,7 +73,7 @@ export const createRpcSync: (context: RpcSyncContext) => Promise<RpcSync> = asyn
                 console.log('[sync]: yielded logs');
 
                 fromBlock = toBlock + 1;                 // advance
-                batch = Math.min(batch * 1.2, MAX_BATCH); // grow again after success
+                batch = Math.min(Math.floor(batch * 1.2), MAX_BATCH); // grow again after success
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
             } catch (e: any) {
                 if (isRangeErr(e)) {
@@ -138,6 +141,8 @@ export const createRpcSync: (context: RpcSyncContext) => Promise<RpcSync> = asyn
                     console.log('rebuilding sparse trees');
 
                     for (const tree of getTrees()) {
+                        if (!tree) continue; // Skip null trees (sparse array handling)
+
                         console.log('rebuilding tree');
                         await tree.rebuildSparseTree();
                     }
@@ -151,6 +156,8 @@ export const createRpcSync: (context: RpcSyncContext) => Promise<RpcSync> = asyn
         }
 
         for (const tree of getTrees()) {
+            if (!tree) continue; // Skip null trees (sparse array handling)
+
             console.log('rebuilding tree');
             await tree.rebuildSparseTree();
         }
