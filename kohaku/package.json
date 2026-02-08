@@ -21,5 +21,12 @@
     "eslint-plugin-import": "^2.29.1",
     "typescript": "^5.5.4",
     "typescript-eslint": "^8.3.0"
-  }
+  },
+  "workspaces": [
+    "packages/provider",
+    "packages/railgun",
+    "packages/privacy-pools",
+    "examples/pq-account",
+    "docs"
+  ]
 }

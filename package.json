@@ -7,7 +7,8 @@
     "kohaku/packages/*"
   ],
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "tsx": "^4.21.0"
   },
   "dependencies": {
     "@kohaku-eth/provider": "workspace:*",
